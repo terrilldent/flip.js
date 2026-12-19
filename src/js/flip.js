@@ -1,30 +1,15 @@
 
-var flip = (function()
+var flip = window.flip = (function()
 {
     var flip = {},
 
         listeners = [],
 
-        // Vendor prefix detection for CSS
-        ua      = navigator.userAgent,
-        webkit  = (/webkit/i).test(navigator.appVersion),
-        firefox = (/firefox/i).test(ua),
-        ie      = (/trident/i).test(ua),
-        safari  = (/safari/i).test(ua),
-        opera   = window.opera,
-
-        vendor = webkit ? 'webkit' :
-                 firefox ? '' :
-                 ie ? 'ms' :
-                 opera ? 'O' : '',
-
         transitionKey = 'transition',
-        transformKey  = (vendor ? (vendor + 'T') : 't' ) + 'ransform',
-
-        transformProp  = (safari ? '-webkit-' : '') + 'transform',
-        transitionEndEventName = safari ? 'webkitTransitionEnd' : 'transitionend',
-
-        perspectiveUnits = firefox ? 'px' : '',
+        transformKey = 'transform',
+        transformProp = 'transform',
+        transitionEndEventName = 'transitionend',
+        perspectiveUnits = 'px',
 
         nextFrame = (function() {
             return window.requestAnimationFrame
@@ -523,20 +508,18 @@ var flip = (function()
                 rightFlip.style[transitionKey] = transformProp + ' 300ms ease-in';
                 leftFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
 
-                setTimeout( function() {
-                    // Wait for the second half
-                    secondHalfFlip = function() {
-                        leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                // Commit the starting transform before asking the browser to animate it.
+                window.getComputedStyle( leftFlip ).transform;
 
-                        rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
+                secondHalfFlip = function() {
+                    leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                    rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
 
-                        // Wait for completion
-                        setTimeout( onTransitionEndPrev, 400 );
-                    };
+                    setTimeout( onTransitionEndPrev, 400 );
+                };
 
-                    leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
-                    leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
-                }, 10 );
+                leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
+                leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
             }, 0 );
         }
     };
@@ -577,22 +560,18 @@ var flip = (function()
                 rightFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
                 leftFlip.style[transitionKey]   = transformProp + ' 300ms ease-in';
 
-                setTimeout( function() {
+                // Commit the starting transform before asking the browser to animate it.
+                window.getComputedStyle( rightFlip ).transform;
 
-                    // Wait for the second half
-                    secondHalfFlip = function() {
-                        rightFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                secondHalfFlip = function() {
+                    rightFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                    leftFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
 
-                        leftFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
+                    setTimeout( onTransitionEndNext, 400 );
+                };
 
-                        // Wait for completion
-                        setTimeout( onTransitionEndNext, 400 );
-                    };
-
-                    rightFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
-                    rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
-
-                }, 10 );
+                rightFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
+                rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
             }, 0 );
         }
     };
