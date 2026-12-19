@@ -17,8 +17,8 @@ flip.basic = function( bookElement )
     // In case a string ID is passed
     bookElement = typeof bookElement === 'string' ? document.getElementById(bookElement) : bookElement;
 
-    if( bookElement.childNodes.length !== 1 && console.error ){
-        console.error( 'Expects a single child that contains all the page elements' );
+    if( !bookElement || bookElement.children.length !== 1 || !bookElement.firstElementChild.firstElementChild ){
+        console.error( 'Expected a book element with one child containing at least one page' );
         return;
     }
 
