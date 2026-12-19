@@ -464,7 +464,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }

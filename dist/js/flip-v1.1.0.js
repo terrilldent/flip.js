@@ -24,8 +24,7 @@ var flip = window.flip = (function()
                 || function(callback) { return setTimeout(callback, 1); };
         })(),
         cancelFrame = (function () {
-            return window.cancelAnimationFrame
-                || window.cancelRequestAnimationFrame
+            return window.cancelRequestAnimationFrame
                 || window.webkitCancelAnimationFrame
                 || window.webkitCancelRequestAnimationFrame
                 || window.mozCancelRequestAnimationFrame
@@ -53,7 +52,6 @@ var flip = window.flip = (function()
         // Variables
         transitionForward,
         previousAngle,
-        dragFrame,
         windowWidth,
 
         // Objects
@@ -329,16 +327,6 @@ var flip = window.flip = (function()
                 dropLeftHandler,
                 dropRightHandler;
 
-            if( flip.waiting ) {
-                cancelFrame( dragFrame );
-                updatePosition();
-                // Commit the drag transform before setting the release transition.
-                var turningPage = angle < 90 ? rightFlip : leftFlip;
-                if( turningPage ) {
-                    void window.getComputedStyle( turningPage )[transformKey];
-                }
-            }
-
             previousAngle = null;
 
             flip.removeClass( flipPagesContainer, 'dragging' );
@@ -371,7 +359,7 @@ var flip = window.flip = (function()
         move : function()
         {
             if (!flip.waiting) {
-                dragFrame = nextFrame(updatePosition);
+                nextFrame(updatePosition);
                 flip.waiting = true;
             }
         }
@@ -379,8 +367,6 @@ var flip = window.flip = (function()
 
     updatePosition = function()
     {
-        flip.waiting = false;
-
         if( !leftFlip && !rightFlip ) {
             return;
         }
@@ -403,6 +389,7 @@ var flip = window.flip = (function()
         }
 
         previousAngle = angle;
+        flip.waiting = false;
     };
 
 
@@ -460,7 +447,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }
