@@ -34,6 +34,7 @@ var flip = window.flip = (function()
         })(),
 
         // Functions
+        onResize,
         getAngle,
         updatePosition,
         //getShadowOpacity,
@@ -51,8 +52,7 @@ var flip = window.flip = (function()
         // Variables
         transitionForward,
         previousAngle,
-        dragWidth,
-        dragStartX,
+        windowWidth,
 
         // Objects
         draggableControl,
@@ -76,14 +76,10 @@ var flip = window.flip = (function()
         var deltaX = draggableControl.startXY.x - draggableControl.curXY.x,
             angle;
 
-        if( !deltaX ) {
-            return transitionForward ? 0 : 180;
-        }
-
         if( transitionForward ) {
 
             // Going to Next
-            angle = 180 * deltaX / Math.min( dragWidth / 2, dragStartX * 0.9 );
+            angle = 180 * deltaX / Math.min( windowWidth / 2, draggableControl.startXY.x * 0.9 );
 
             if( !nextPage ) {
                 // Dampening using x^.8
@@ -95,7 +91,7 @@ var flip = window.flip = (function()
 
         } else {
             // Going to Previous
-            angle = 180 * deltaX / Math.min( dragWidth / 2, ( dragWidth - dragStartX ) * 0.9 );
+            angle = 180 * deltaX / Math.min( windowWidth / 2, ( windowWidth - draggableControl.startXY.x ) * 0.9 );
 
             if( !prevPage ) {
                 // Dampening using x^.6
@@ -110,6 +106,11 @@ var flip = window.flip = (function()
     };
 
     
+
+    onResize = function()
+    {
+        windowWidth = window.innerWidth;
+    };
 
     commonEndTransition = function()
     {
@@ -226,15 +227,6 @@ var flip = window.flip = (function()
     };
 
     dragListener = {
-
-        start : function()
-        {
-            var bounds = pagesContainer.getBoundingClientRect();
-
-            dragWidth = bounds.width;
-            // The input controller reports document coordinates.
-            dragStartX = draggableControl.startXY.x - ( bounds.left + window.scrollX );
-        },
 
         breach : function( deltaX )
         {
@@ -455,7 +447,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }
@@ -631,6 +623,9 @@ var flip = window.flip = (function()
         }
 
         draggableControl = flip.draggable.create( pagesContainer, dragListener, 10 );
+
+        window.addEventListener( 'resize', onResize, false );
+        onResize();
     };
 
     return flip;
