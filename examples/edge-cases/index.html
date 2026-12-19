@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>flip.js edge case playground</title>
   <link rel="stylesheet" href="../../dist/css/flip-v1.1.0.css">
   <style>
+    html, body { overflow: auto; height: auto; }
     body { margin: 0; font-family: system-ui, sans-serif; background: #f3f6fb; color: #122033; }
     .layout { max-width: 980px; margin: 0 auto; padding: 1rem; }
     .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
@@ -32,7 +33,7 @@
 <body>
   <main class="layout">
     <h1>flip.js edge case playground</h1>
-    <p>Exercises odd page counts, dynamic pushes, form elements, and close/re-init behavior.</p>
+    <p>Exercises odd page counts, dynamic pushes, form elements, and returning to the cover.</p>
 
     <div class="controls">
       <button id="next-btn">Push dynamic page</button>
@@ -101,7 +102,7 @@
       setStatus('Requested close() to return to first page.');
     });
 
-    document.getElementById('reset-btn').addEventListener('click', mountSeedPages);
+    document.getElementById('reset-btn').addEventListener('click', () => window.location.reload());
 
     window.addEventListener('DOMContentLoaded', mountSeedPages, true);
   </script>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Programmatic book · flip.js</title>
+  <link rel="stylesheet" href="../../dist/css/flip-v1.1.0.css">
+  <style>
+    html, body { overflow: auto; height: auto; }
+    body { font: 1rem/1.5 system-ui, sans-serif; color: #16302c; background: #f2f6f4; }
+    main { max-width: 38rem; margin: 2rem auto; padding: 0 1rem; }
+    button { font: inherit; padding: 0.4rem 0.7rem; }
+    .flip-book { position: relative; height: 17rem; border: 1px solid #8aa99f; }
+    article { display: grid; place-content: center; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="../">All examples</a>
+    <h1>Programmatic book</h1>
+    <p>Add pages with the buttons or drag left and right to turn a page.</p>
+    <button id="add" type="button">Add page</button>
+    <button id="back" type="button">Previous page</button>
+    <button id="close" type="button">Return to cover</button>
+    <p id="status" role="status"></p>
+    <div id="book" class="flip-book"></div>
+  </main>
+
+  <script src="../../dist/js/flip-v1.1.0.min.js"></script>
+  <script>
+    const book = document.getElementById('book');
+    const add = document.getElementById('add');
+    const back = document.getElementById('back');
+    const close = document.getElementById('close');
+    const status = document.getElementById('status');
+    let nextPage = 1;
+
+    function createPage(title, description) {
+      const page = document.createElement('article');
+      const heading = document.createElement('h2');
+      const text = document.createElement('p');
+      heading.textContent = title;
+      text.textContent = description;
+      page.append(heading, text);
+
+      return flip.page.create(page, {
+        onObscure() {
+          add.disabled = back.disabled = close.disabled = true;
+        },
+        onStay() {
+          const depth = flip.getStackHeight();
+          add.disabled = false;
+          back.disabled = close.disabled = depth === 0;
+          status.textContent = `${title} · stack depth ${depth}`;
+        }
+      });
+    }
+
+    flip.init(book, createPage('Cover', 'Use Add page to start the book.'));
+
+    add.addEventListener('click', () => {
+      flip.push(createPage(`Page ${nextPage++}`, 'Created with flip.page.create() and flip.push().'));
+    });
+    back.addEventListener('click', () => flip.pop());
+    close.addEventListener('click', () => flip.close());
+  </script>
+</body>
+</html>
