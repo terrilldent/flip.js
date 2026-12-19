@@ -4,10 +4,18 @@ flip.draggable = (function()
 {
     var draggablePrototype = {
             
-        getPagePosition : function( e )
+        getPagePosition : function( pointer )
         {
-            e = e.touches ? e.touches[0] : e;
-            return { x : e.pageX , y : e.pageY };
+            return { x : pointer.pageX , y : pointer.pageY };
+        },
+
+        getActiveTouch : function( touches )
+        {
+            for( var i = 0; i < touches.length; i++ ) {
+                if( touches[ i ].identifier === this.activeTouchId ) {
+                    return touches[ i ];
+                }
+            }
         },
 
         getInputType : function( e )
@@ -28,15 +36,10 @@ flip.draggable = (function()
                 case 'mousemove':
                     that.handleTouchMove( e );
                     break;
+                case 'touchcancel': // Fall through
                 case 'touchend': // Fall through
                 case 'mouseup':
                     that.handleTouchEnd( e );
-                    break;
-                case 'touchcancel':
-                    // A native scroll can take over while the touch direction is undecided.
-                    if( that.activeInputType === 'touch' && !that.outsideBuffer ) {
-                        that.reset();
-                    }
                     break;
                 case 'mouseout':
                     // This filters mouseout events to only those when you leave the window
@@ -47,7 +50,7 @@ flip.draggable = (function()
             }
         },
         
-        reset : function()
+        reset : function( canceled )
         {
             var that = this;
             
@@ -63,9 +66,10 @@ flip.draggable = (function()
             
             if( that.curXY && that.listener.reset &&
                 ( that.activeInputType !== 'touch' || that.outsideBuffer ) ) {
-                that.listener.reset();
+                that.listener.reset( canceled );
             }
 
+            that.activeTouchId = null;
             that.activeInputType = null;
             that.startXY = null;
             that.curXY = null;
@@ -74,7 +78,8 @@ flip.draggable = (function()
             
         handleTouchStart : function( e )
         {
-            var that = this;
+            var that = this,
+                touch = e.touches && e.touches[ 0 ];
 
             // Ignore synthetic mouse events that follow touch interactions.
             if( that.lastTouchTime && that.getInputType( e ) === 'mouse' && Date.now() - that.lastTouchTime < 500 ) {
@@ -82,11 +87,12 @@ flip.draggable = (function()
             }
             
             if( that.curXY && e.touches && e.touches.length > 1 ) {
-                that.reset();
+                that.reset( true );
                 return;
             }
-            
-            if( ( e.touches && e.touches.length ) > 1 ||
+
+            if( flip.transitioning || flip.autotransition ||
+                that.curXY || ( e.touches && e.touches.length !== 1 ) ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||
                 ( e.target.closest && e.target.closest( 'a[href], button, input, label, select, textarea, summary' ) ) ) {
@@ -112,7 +118,8 @@ flip.draggable = (function()
                 window.addEventListener( 'mouseout', that, false );
             }
             
-            that.startXY = that.getPagePosition( e );
+            that.activeTouchId = touch ? touch.identifier : null;
+            that.startXY = that.getPagePosition( touch || e );
             that.curXY = that.startXY;
             if( that.activeInputType === 'mouse' && that.listener.start ) {
                 that.listener.start();
@@ -124,6 +131,7 @@ flip.draggable = (function()
         {
             var that = this,
                 touch = that.getInputType( e ) === 'touch',
+                pointer,
                 deltaY,
                 deltaX,
                 absX,
@@ -133,12 +141,20 @@ flip.draggable = (function()
                 return;
             }
             
-            if( e.touches && e.touches.length > 1 ) {
-                that.reset();
+            if( touch && e.touches.length > 1 ) {
+                if( that.outsideBuffer && e.cancelable ) {
+                    e.preventDefault();
+                }
+                that.reset( true );
                 return;
             }
-                        
-            that.curXY = that.getPagePosition( e );
+
+            pointer = touch ? that.getActiveTouch( e.changedTouches ) : e;
+            if( !pointer ) {
+                return;
+            }
+
+            that.curXY = that.getPagePosition( pointer );
             deltaX = that.startXY.x - that.curXY.x;
             deltaY = that.startXY.y - that.curXY.y;
             
@@ -185,11 +201,16 @@ flip.draggable = (function()
             }
 
             if( that.getInputType( e ) === 'touch' ) {
+                if( !that.getActiveTouch( e.changedTouches ) ) {
+                    return;
+                }
                 that.lastTouchTime = Date.now();
             }
 
-            e.preventDefault();
-            that.reset();
+            if( e.cancelable ) {
+                e.preventDefault();
+            }
+            that.reset( e.type === 'touchcancel' );
         }
     };
     

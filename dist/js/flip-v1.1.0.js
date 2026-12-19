@@ -24,7 +24,8 @@ var flip = window.flip = (function()
                 || function(callback) { return setTimeout(callback, 1); };
         })(),
         cancelFrame = (function () {
-            return window.cancelRequestAnimationFrame
+            return window.cancelAnimationFrame
+                || window.cancelRequestAnimationFrame
                 || window.webkitCancelAnimationFrame
                 || window.webkitCancelRequestAnimationFrame
                 || window.mozCancelRequestAnimationFrame
@@ -34,10 +35,10 @@ var flip = window.flip = (function()
         })(),
 
         // Functions
-        onResize,
         getAngle,
         updatePosition,
         //getShadowOpacity,
+        beginAutoTransition,
         commonEndTransition,
         onTransitionEndStay,
         onTransitionEndNext,
@@ -52,7 +53,10 @@ var flip = window.flip = (function()
         // Variables
         transitionForward,
         previousAngle,
-        windowWidth,
+        dragFrame,
+        transitionId = 0,
+        dragWidth,
+        dragStartX,
 
         // Objects
         draggableControl,
@@ -76,14 +80,18 @@ var flip = window.flip = (function()
         var deltaX = draggableControl.startXY.x - draggableControl.curXY.x,
             angle;
 
+        if( !deltaX ) {
+            return transitionForward ? 0 : 180;
+        }
+
         if( transitionForward ) {
 
             // Going to Next
-            angle = 180 * deltaX / Math.min( windowWidth / 2, draggableControl.startXY.x * 0.9 );
+            angle = 180 * deltaX / Math.min( dragWidth / 2, dragStartX * 0.9 );
 
             if( !nextPage ) {
-                // Dampening using x^.8
-                angle = Math.min( 60, Math.pow( angle, 0.8 ) );
+                // Dampen only movement toward the edge.
+                angle = Math.min( 60, Math.pow( Math.max( 0, angle ), 0.8 ) );
             } else {
                 // Linear
                 angle = Math.max( 0, Math.min( 180, angle ) );
@@ -91,11 +99,11 @@ var flip = window.flip = (function()
 
         } else {
             // Going to Previous
-            angle = 180 * deltaX / Math.min( windowWidth / 2, ( windowWidth - draggableControl.startXY.x ) * 0.9 );
+            angle = 180 * deltaX / Math.min( dragWidth / 2, ( dragWidth - dragStartX ) * 0.9 );
 
             if( !prevPage ) {
-                // Dampening using x^.6
-                angle = Math.max( 120, 180 - Math.pow( Math.abs( angle ), 0.8 ) );
+                // Dampen only movement toward the edge.
+                angle = Math.max( 120, 180 - Math.pow( Math.max( 0, -angle ), 0.8 ) );
             } else {
                 // Linear
                 angle = 180 - Math.abs( Math.min( 0, Math.max( -180, angle ) ) );
@@ -107,9 +115,15 @@ var flip = window.flip = (function()
 
     
 
-    onResize = function()
+    beginAutoTransition = function()
     {
-        windowWidth = window.innerWidth;
+        // Reserve the turn now. Page copies can still refresh before breach().
+        flip.autotransition = true;
+
+        // Discard any pointer input that has not crossed the drag threshold.
+        if( draggableControl && draggableControl.curXY ) {
+            draggableControl.reset();
+        }
     };
 
     commonEndTransition = function()
@@ -126,6 +140,9 @@ var flip = window.flip = (function()
 
     onTransitionEndStay = function()
     {
+        var page = topPage,
+            endedTransition = transitionId;
+
         commonEndTransition();
 
         if( leftFlip ) {
@@ -148,7 +165,10 @@ var flip = window.flip = (function()
         }
 
         setTimeout( function() {
-            topPage.onStay();
+            if( page === topPage && endedTransition === transitionId &&
+                !flip.transitioning && !flip.autotransition ) {
+                page.onStay();
+            }
         }, 0 );
     };
 
@@ -228,8 +248,18 @@ var flip = window.flip = (function()
 
     dragListener = {
 
+        start : function()
+        {
+            var bounds = pagesContainer.getBoundingClientRect();
+
+            dragWidth = bounds.width;
+            // The input controller reports document coordinates.
+            dragStartX = draggableControl.startXY.x - ( bounds.left + window.scrollX );
+        },
+
         breach : function( deltaX )
         {
+            transitionId++;
             flip.transitioning = true;
             previousAngle = null;
 
@@ -317,8 +347,24 @@ var flip = window.flip = (function()
             flipPagesContainer.style.display = 'block';
         },
 
-        reset : function()
+        reset : function( canceled )
         {
+            if( flip.autotransition ) {
+                return;
+            }
+
+            if( canceled ) {
+                if( draggableControl.outsideBuffer ) {
+                    if( flip.waiting ) {
+                        cancelFrame( dragFrame );
+                        flip.waiting = false;
+                    }
+                    flip.removeClass( flipPagesContainer, 'dragging' );
+                    onTransitionEndStay();
+                }
+                return;
+            }
+
             if( !leftFlip && !rightFlip ) {
                 return;
             }
@@ -326,6 +372,16 @@ var flip = window.flip = (function()
             var angle = getAngle(),
                 dropLeftHandler,
                 dropRightHandler;
+
+            if( flip.waiting ) {
+                cancelFrame( dragFrame );
+                updatePosition();
+                // Commit the drag transform before setting the release transition.
+                var turningPage = angle < 90 ? rightFlip : leftFlip;
+                if( turningPage ) {
+                    void window.getComputedStyle( turningPage )[transformKey];
+                }
+            }
 
             previousAngle = null;
 
@@ -359,7 +415,7 @@ var flip = window.flip = (function()
         move : function()
         {
             if (!flip.waiting) {
-                nextFrame(updatePosition);
+                dragFrame = nextFrame(updatePosition);
                 flip.waiting = true;
             }
         }
@@ -367,6 +423,8 @@ var flip = window.flip = (function()
 
     updatePosition = function()
     {
+        flip.waiting = false;
+
         if( !leftFlip && !rightFlip ) {
             return;
         }
@@ -389,7 +447,6 @@ var flip = window.flip = (function()
         }
 
         previousAngle = angle;
-        flip.waiting = false;
     };
 
 
@@ -447,7 +504,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }
@@ -458,7 +515,9 @@ var flip = window.flip = (function()
 
     flip.close = function()
     {
-        if( topPage !== frontPage ) {
+        if( !flip.transitioning && !flip.autotransition && topPage !== frontPage ) {
+
+            beginAutoTransition();
 
             if( pageStack.length > 1 ) {
 
@@ -478,51 +537,57 @@ var flip = window.flip = (function()
                 topPage.refreshFlip();
             }
 
-            flip.pop();
+            animatePop();
         }
     };
 
-    flip.pop = function()
+    function animatePop()
     {
         var secondHalfFlip;
 
-        if( topPage !== frontPage ) {
+        // Let page order changes complete before starting the backward turn.
+        setTimeout( function() {
+            var baseTransform = 'translateX(0px) perspective(3000' + perspectiveUnits + ') ';
 
-            // This invokes an artificial page flip backwards
-            // This outter timeout allows any modifications that happened to the page order
-            // to complete first, before the transitions start
-            setTimeout( function() {
-                var baseTransform = 'translateX(0px) perspective(3000' + perspectiveUnits + ') ';
+            // Start the artificial transition
+            dragListener.breach( -20, 0 );
 
-                // Start the artificial transition
-                flip.autotransition = true;
-                dragListener.breach( -20, 0 );
+            rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
+            leftFlip.style[transformKey]  = baseTransform + 'rotateY( -360deg )';
 
-                rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
-                leftFlip.style[transformKey]  = baseTransform + 'rotateY( -360deg )';
+            rightFlip.style[transitionKey] = transformProp + ' 300ms ease-in';
+            leftFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
 
-                rightFlip.style[transitionKey] = transformProp + ' 300ms ease-in';
-                leftFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
+            // Commit the starting transform before asking the browser to animate it.
+            window.getComputedStyle( leftFlip ).transform;
 
-                // Commit the starting transform before asking the browser to animate it.
-                window.getComputedStyle( leftFlip ).transform;
+            secondHalfFlip = function() {
+                leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
 
-                secondHalfFlip = function() {
-                    leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
-                    rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
+                setTimeout( onTransitionEndPrev, 400 );
+            };
 
-                    setTimeout( onTransitionEndPrev, 400 );
-                };
+            leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
+            leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
+        }, 0 );
+    }
 
-                leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
-                leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
-            }, 0 );
+    flip.pop = function()
+    {
+        if( !flip.transitioning && !flip.autotransition && topPage !== frontPage ) {
+            beginAutoTransition();
+            animatePop();
         }
     };
 
     flip.push = function( newPageControl )
     {
         var secondHalfFlip;
+
+        if( flip.transitioning || flip.autotransition ) {
+            return;
+        }
 
         if( !frontPage ) {
 
@@ -541,8 +606,8 @@ var flip = window.flip = (function()
 
             // This invokes an artificial page flip
 
-            flip.autotransition = true;
-            flip.prime( newPageControl );
+            beginAutoTransition();
+            stageNextPage( newPageControl );
 
             setTimeout( function() {
                 var baseTransform = 'translateX( 0 ) perspective(3000' + perspectiveUnits + ') ';
@@ -577,7 +642,7 @@ var flip = window.flip = (function()
         return pageStack.length;
     };
 
-    flip.prime = function( nextPageControl )
+    function stageNextPage( nextPageControl )
     {
         if( nextPage && nextPage !== nextPageControl ) {
             flip.remove( nextPage.html );
@@ -591,6 +656,13 @@ var flip = window.flip = (function()
 
         nextPage.flip.style.display = 'none';
         flipPagesContainer.appendChild( nextPage.flip );
+    }
+
+    flip.prime = function( nextPageControl )
+    {
+        if( !flip.transitioning && !flip.autotransition ) {
+            stageNextPage( nextPageControl );
+        }
     };
 
     flip.createElem = function( tagName, attributes ){
@@ -623,9 +695,6 @@ var flip = window.flip = (function()
         }
 
         draggableControl = flip.draggable.create( pagesContainer, dragListener, 10 );
-
-        window.addEventListener( 'resize', onResize, false );
-        onResize();
     };
 
     return flip;
@@ -677,10 +746,18 @@ flip.draggable = (function()
 {
     var draggablePrototype = {
             
-        getPagePosition : function( e )
+        getPagePosition : function( pointer )
         {
-            e = e.touches ? e.touches[0] : e;
-            return { x : e.pageX , y : e.pageY };
+            return { x : pointer.pageX , y : pointer.pageY };
+        },
+
+        getActiveTouch : function( touches )
+        {
+            for( var i = 0; i < touches.length; i++ ) {
+                if( touches[ i ].identifier === this.activeTouchId ) {
+                    return touches[ i ];
+                }
+            }
         },
 
         getInputType : function( e )
@@ -701,15 +778,10 @@ flip.draggable = (function()
                 case 'mousemove':
                     that.handleTouchMove( e );
                     break;
+                case 'touchcancel': // Fall through
                 case 'touchend': // Fall through
                 case 'mouseup':
                     that.handleTouchEnd( e );
-                    break;
-                case 'touchcancel':
-                    // A native scroll can take over while the touch direction is undecided.
-                    if( that.activeInputType === 'touch' && !that.outsideBuffer ) {
-                        that.reset();
-                    }
                     break;
                 case 'mouseout':
                     // This filters mouseout events to only those when you leave the window
@@ -720,7 +792,7 @@ flip.draggable = (function()
             }
         },
         
-        reset : function()
+        reset : function( canceled )
         {
             var that = this;
             
@@ -736,9 +808,10 @@ flip.draggable = (function()
             
             if( that.curXY && that.listener.reset &&
                 ( that.activeInputType !== 'touch' || that.outsideBuffer ) ) {
-                that.listener.reset();
+                that.listener.reset( canceled );
             }
 
+            that.activeTouchId = null;
             that.activeInputType = null;
             that.startXY = null;
             that.curXY = null;
@@ -747,7 +820,8 @@ flip.draggable = (function()
             
         handleTouchStart : function( e )
         {
-            var that = this;
+            var that = this,
+                touch = e.touches && e.touches[ 0 ];
 
             // Ignore synthetic mouse events that follow touch interactions.
             if( that.lastTouchTime && that.getInputType( e ) === 'mouse' && Date.now() - that.lastTouchTime < 500 ) {
@@ -755,11 +829,12 @@ flip.draggable = (function()
             }
             
             if( that.curXY && e.touches && e.touches.length > 1 ) {
-                that.reset();
+                that.reset( true );
                 return;
             }
-            
-            if( ( e.touches && e.touches.length ) > 1 ||
+
+            if( flip.transitioning || flip.autotransition ||
+                that.curXY || ( e.touches && e.touches.length !== 1 ) ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||
                 ( e.target.closest && e.target.closest( 'a[href], button, input, label, select, textarea, summary' ) ) ) {
@@ -785,7 +860,8 @@ flip.draggable = (function()
                 window.addEventListener( 'mouseout', that, false );
             }
             
-            that.startXY = that.getPagePosition( e );
+            that.activeTouchId = touch ? touch.identifier : null;
+            that.startXY = that.getPagePosition( touch || e );
             that.curXY = that.startXY;
             if( that.activeInputType === 'mouse' && that.listener.start ) {
                 that.listener.start();
@@ -797,6 +873,7 @@ flip.draggable = (function()
         {
             var that = this,
                 touch = that.getInputType( e ) === 'touch',
+                pointer,
                 deltaY,
                 deltaX,
                 absX,
@@ -806,12 +883,20 @@ flip.draggable = (function()
                 return;
             }
             
-            if( e.touches && e.touches.length > 1 ) {
-                that.reset();
+            if( touch && e.touches.length > 1 ) {
+                if( that.outsideBuffer && e.cancelable ) {
+                    e.preventDefault();
+                }
+                that.reset( true );
                 return;
             }
-                        
-            that.curXY = that.getPagePosition( e );
+
+            pointer = touch ? that.getActiveTouch( e.changedTouches ) : e;
+            if( !pointer ) {
+                return;
+            }
+
+            that.curXY = that.getPagePosition( pointer );
             deltaX = that.startXY.x - that.curXY.x;
             deltaY = that.startXY.y - that.curXY.y;
             
@@ -858,11 +943,16 @@ flip.draggable = (function()
             }
 
             if( that.getInputType( e ) === 'touch' ) {
+                if( !that.getActiveTouch( e.changedTouches ) ) {
+                    return;
+                }
                 that.lastTouchTime = Date.now();
             }
 
-            e.preventDefault();
-            that.reset();
+            if( e.cancelable ) {
+                e.preventDefault();
+            }
+            that.reset( e.type === 'touchcancel' );
         }
     };
     
