@@ -24,8 +24,7 @@ var flip = window.flip = (function()
                 || function(callback) { return setTimeout(callback, 1); };
         })(),
         cancelFrame = (function () {
-            return window.cancelAnimationFrame
-                || window.cancelRequestAnimationFrame
+            return window.cancelRequestAnimationFrame
                 || window.webkitCancelAnimationFrame
                 || window.webkitCancelRequestAnimationFrame
                 || window.mozCancelRequestAnimationFrame
@@ -53,8 +52,6 @@ var flip = window.flip = (function()
         // Variables
         transitionForward,
         previousAngle,
-        dragFrame,
-        transitionId = 0,
         windowWidth,
 
         // Objects
@@ -129,9 +126,6 @@ var flip = window.flip = (function()
 
     onTransitionEndStay = function()
     {
-        var page = topPage,
-            endedTransition = transitionId;
-
         commonEndTransition();
 
         if( leftFlip ) {
@@ -154,10 +148,7 @@ var flip = window.flip = (function()
         }
 
         setTimeout( function() {
-            if( page === topPage && endedTransition === transitionId &&
-                !flip.transitioning && !flip.autotransition ) {
-                page.onStay();
-            }
+            topPage.onStay();
         }, 0 );
     };
 
@@ -239,7 +230,6 @@ var flip = window.flip = (function()
 
         breach : function( deltaX )
         {
-            transitionId++;
             flip.transitioning = true;
             previousAngle = null;
 
@@ -327,20 +317,8 @@ var flip = window.flip = (function()
             flipPagesContainer.style.display = 'block';
         },
 
-        reset : function( canceled )
+        reset : function()
         {
-            if( canceled ) {
-                if( draggableControl.outsideBuffer ) {
-                    if( flip.waiting ) {
-                        cancelFrame( dragFrame );
-                        flip.waiting = false;
-                    }
-                    flip.removeClass( flipPagesContainer, 'dragging' );
-                    onTransitionEndStay();
-                }
-                return;
-            }
-
             if( !leftFlip && !rightFlip ) {
                 return;
             }
@@ -381,7 +359,7 @@ var flip = window.flip = (function()
         move : function()
         {
             if (!flip.waiting) {
-                dragFrame = nextFrame(updatePosition);
+                nextFrame(updatePosition);
                 flip.waiting = true;
             }
         }
@@ -469,7 +447,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }
@@ -699,18 +677,10 @@ flip.draggable = (function()
 {
     var draggablePrototype = {
             
-        getPagePosition : function( pointer )
+        getPagePosition : function( e )
         {
-            return { x : pointer.pageX , y : pointer.pageY };
-        },
-
-        getActiveTouch : function( touches )
-        {
-            for( var i = 0; i < touches.length; i++ ) {
-                if( touches[ i ].identifier === this.activeTouchId ) {
-                    return touches[ i ];
-                }
-            }
+            e = e.touches ? e.touches[0] : e;
+            return { x : e.pageX , y : e.pageY };
         },
 
         getInputType : function( e )
@@ -731,7 +701,6 @@ flip.draggable = (function()
                 case 'mousemove':
                     that.handleTouchMove( e );
                     break;
-                case 'touchcancel': // Fall through
                 case 'touchend': // Fall through
                 case 'mouseup':
                     that.handleTouchEnd( e );
@@ -745,13 +714,12 @@ flip.draggable = (function()
             }
         },
         
-        reset : function( canceled )
+        reset : function()
         {
             var that = this;
             
             document.body.removeEventListener( 'touchmove', that, false );
             document.body.removeEventListener( 'touchend',  that,  false );
-            document.body.removeEventListener( 'touchcancel', that, false );
             
             if( flip.simulateTouch ) {
                 document.body.removeEventListener( 'mousemove', that, false );
@@ -759,15 +727,12 @@ flip.draggable = (function()
                 window.removeEventListener( 'mouseout', that, false );
             }
             
-            that.activeInputType = null;
-            that.activeTouchId = null;
-
             if( !that.curXY  ) {
                 return;
             }
             
             if( that.listener.reset ) {
-                that.listener.reset( canceled );
+                that.listener.reset();
             }
 
             that.curXY = null;
@@ -775,8 +740,7 @@ flip.draggable = (function()
             
         handleTouchStart : function( e )
         {
-            var that = this,
-                touch = e.touches && e.touches[ 0 ];
+            var that = this;
 
             // Ignore synthetic mouse events that follow touch interactions.
             if( that.lastTouchTime && that.getInputType( e ) === 'mouse' && Date.now() - that.lastTouchTime < 500 ) {
@@ -784,11 +748,11 @@ flip.draggable = (function()
             }
             
             if( that.curXY && e.touches && e.touches.length > 1 ) {
-                that.reset( true );
+                that.reset();
                 return;
             }
-
-            if( that.curXY || ( e.touches && e.touches.length !== 1 ) ||
+            
+            if( ( e.touches && e.touches.length ) > 1 ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||
                 ( e.target.closest && e.target.closest( 'a[href], button, input, label, select, textarea, summary' ) ) ) {
@@ -804,7 +768,6 @@ flip.draggable = (function()
             
             document.body.addEventListener( 'touchmove', that, { passive: false } );
             document.body.addEventListener( 'touchend', that, false );
-            document.body.addEventListener( 'touchcancel', that, false );
             
             if( flip.simulateTouch ) {
                 document.body.addEventListener( 'mousemove', that, false );
@@ -812,8 +775,7 @@ flip.draggable = (function()
                 window.addEventListener( 'mouseout', that, false );
             }
             
-            that.activeTouchId = touch ? touch.identifier : null;
-            that.startXY = that.getPagePosition( touch || e );
+            that.startXY = that.getPagePosition( e );
             that.curXY = that.startXY;
             if( that.listener.start ) {
                 that.listener.start();
@@ -824,7 +786,6 @@ flip.draggable = (function()
         handleTouchMove : function( e )
         {
             var that = this,
-                pointer,
                 deltaY,
                 deltaX;
 
@@ -832,21 +793,15 @@ flip.draggable = (function()
                 return;
             }
             
-            if( e.touches && e.touches.length > 1 ) {
-                e.preventDefault();
-                that.reset( true );
-                return;
-            }
-
-            pointer = e.changedTouches ? that.getActiveTouch( e.changedTouches ) : e;
-            if( !pointer ) {
-                return;
-            }
-
             e.preventDefault();
+            
+            if( e.touches && e.touches.length > 1 ) {
+                that.reset();
+                return;
+            }
                         
             // Check if we are outside the horizontal scroll buffer
-            that.curXY = that.getPagePosition( pointer );
+            that.curXY = that.getPagePosition( e );
             deltaX = that.startXY.x - that.curXY.x;
             deltaY = that.startXY.y - that.curXY.y;
             
@@ -877,14 +832,12 @@ flip.draggable = (function()
             }
 
             if( that.getInputType( e ) === 'touch' ) {
-                if( !that.getActiveTouch( e.changedTouches ) ) {
-                    return;
-                }
                 that.lastTouchTime = Date.now();
             }
 
             e.preventDefault();
-            that.reset( e.type === 'touchcancel' );
+            that.reset();
+            that.activeInputType = null;
         }
     };
     
