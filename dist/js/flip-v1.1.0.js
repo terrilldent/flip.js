@@ -705,6 +705,12 @@ flip.draggable = (function()
                 case 'mouseup':
                     that.handleTouchEnd( e );
                     break;
+                case 'touchcancel':
+                    // A native scroll can take over while the touch direction is undecided.
+                    if( that.activeInputType === 'touch' && !that.outsideBuffer ) {
+                        that.reset();
+                    }
+                    break;
                 case 'mouseout':
                     // This filters mouseout events to only those when you leave the window
                     if( !e.relatedTarget || e.relatedTarget.tagName === 'HTML' ){
@@ -721,6 +727,8 @@ flip.draggable = (function()
             document.body.removeEventListener( 'touchmove', that, false );
             document.body.removeEventListener( 'touchend',  that,  false );
             
+            document.body.removeEventListener( 'touchcancel', that, false );
+
             if( flip.simulateTouch ) {
                 document.body.removeEventListener( 'mousemove', that, false );
                 document.body.removeEventListener( 'mouseup',   that,  false );
@@ -731,7 +739,7 @@ flip.draggable = (function()
                 return;
             }
             
-            if( that.listener.reset ) {
+            if( that.listener.reset && ( that.activeInputType !== 'touch' || that.outsideBuffer ) ) {
                 that.listener.reset();
             }
 
@@ -760,14 +768,17 @@ flip.draggable = (function()
                 return;
             }
 
-            e.preventDefault();
             that.activeInputType = that.getInputType( e );
+            if( that.activeInputType === 'mouse' ) {
+                e.preventDefault();
+            }
             
             that.outsideBuffer = false;
             that.curXY = null;
             
             document.body.addEventListener( 'touchmove', that, { passive: false } );
-            document.body.addEventListener( 'touchend', that, false );
+            document.body.addEventListener( 'touchend', that, { passive: false } );
+            document.body.addEventListener( 'touchcancel', that, false );
             
             if( flip.simulateTouch ) {
                 document.body.addEventListener( 'mousemove', that, false );
@@ -777,7 +788,7 @@ flip.draggable = (function()
             
             that.startXY = that.getPagePosition( e );
             that.curXY = that.startXY;
-            if( that.listener.start ) {
+            if( that.activeInputType === 'mouse' && that.listener.start ) {
                 that.listener.start();
             }
         },
@@ -786,37 +797,53 @@ flip.draggable = (function()
         handleTouchMove : function( e )
         {
             var that = this,
+                touch = that.getInputType( e ) === 'touch',
                 deltaY,
-                deltaX;
+                deltaX,
+                absX,
+                absY;
 
             if( that.activeInputType && that.getInputType( e ) !== that.activeInputType ) {
                 return;
             }
-            
-            e.preventDefault();
             
             if( e.touches && e.touches.length > 1 ) {
                 that.reset();
                 return;
             }
                         
-            // Check if we are outside the horizontal scroll buffer
             that.curXY = that.getPagePosition( e );
             deltaX = that.startXY.x - that.curXY.x;
             deltaY = that.startXY.y - that.curXY.y;
             
-            if( that.buffer ) {
-                if( !that.outsideBuffer && Math.abs( deltaX ) >= that.buffer ) {
-                        
-                    if( that.listener.breach ) {
-                        that.listener.breach( deltaX, deltaY );
-                    }
-
-                    that.outsideBuffer = true;
+            absX = Math.abs( deltaX );
+            absY = Math.abs( deltaY );
+            if( touch && !that.outsideBuffer ) {
+                if( !e.cancelable ) {
+                    that.reset();
+                    return;
+                }
+                if( Math.max( absX, absY ) < ( that.buffer || 1 ) ) {
+                    return;
+                }
+                if( absY >= absX ) {
+                    that.reset();
+                    return;
+                }
+                if( that.listener.start ) {
+                    that.listener.start();
                 }
             }
-            
-            if( !that.buffer || that.outsideBuffer ) {
+
+            e.preventDefault();
+            if( !that.outsideBuffer && absX >= ( that.buffer || 0 ) ) {
+                if( that.buffer && that.listener.breach ) {
+                    that.listener.breach( deltaX, deltaY );
+                }
+                that.outsideBuffer = true;
+            }
+
+            if( that.outsideBuffer ) {
                 if( that.listener.move ) {
                     that.listener.move();
                 }

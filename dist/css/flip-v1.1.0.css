@@ -24,6 +24,10 @@ body,
 .flip-base-pages{
     position: absolute;
     }
+.flip-base-pages {
+    touch-action: pan-y pinch-zoom;
+    }
+
 .flip-shadow,
 .flip-pages {
     display:none;
