@@ -10,11 +10,9 @@ This library creates a page folding effect using a flat visual style. No curling
 Examples
 --------
 
-[Basic Example](http://www.terrill.ca/flipjs/basic-book/)
-
-[Edge Case Playground](./examples/edge-cases/)
-
-[Advanced Example](http://www.terrill.ca/illustrations/)
+- [Apollo photo book](./examples/basic-book/) uses `flip.basic()` and static HTML.
+- [Programmatic book](./examples/programmatic/) uses `flip.init()`, `flip.page.create()`, `push()`, `pop()`, and `close()`.
+- [Edge case playground](./examples/edge-cases/) includes five seeded pages, form controls, and dynamically added pages.
 
 
 Basic Example
@@ -31,8 +29,8 @@ The easiest way to get started is by calling `flip.basic(element)`. It expects t
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-    <link rel='stylesheet' type='text/css' media='all' href='flip.css'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' type='text/css' media='all' href='flip-v1.1.0.css'>
 </head>
 <body>
 
@@ -42,7 +40,7 @@ The easiest way to get started is by calling `flip.basic(element)`. It expects t
         <div><h2>Page Two Content</h2></div>
         <div>Page Three Content</div>
         <div>Page Four Content</div>
-        <div>Page Fiv Content</div>
+        <div>Page Five Content</div>
     </div>
 </div>
 
@@ -92,7 +90,7 @@ Notes:
 Advanced Usage
 --------------
 
-Advanced usage example coming soon.
+The [programmatic book](./examples/programmatic/index.html) shows how to create pages at runtime and update navigation from page callbacks.
 
 
 API
@@ -105,17 +103,17 @@ Creates a flip book using the contents of the provided element. Expects provided
 ---------------------------------------
 
 ### flip.init(bookElement, firstPage) 
-Creates a flip book using the contents of the provided element. Expects provided element to have a single child element that contains all the pages. `firstPage` is an object created by flip.page.create().
+Initializes a book in the provided element. Create `firstPage` with `flip.page.create()`. For an embedded book, give the element a height and set `position: relative` so the rendering layers stay inside it.
  
 ---------------------------------------
 
 ### flip.prime(nextPage) 
-Creates a flip book using the contents of the provided element. Expects provided element to have a single child element that contains all the pages.
+Stages a page created with `flip.page.create()` for the next forward turn.
  
 ---------------------------------------
 
 ### flip.getStackHeight() 
-Returns the height of the page stack
+Returns the number of pages behind the current page. The cover has a stack height of zero.
 
 ---------------------------------------
 
@@ -159,10 +157,9 @@ Build Instructions
 
 The project now uses [Bun](https://bun.sh) for builds and local development.
 
-Install dependencies and build output into `/dist`:
+Build the browser bundles and stylesheet in `dist/`:
 
 ```
-bun install
 bun run build
 ```
 
@@ -172,7 +169,7 @@ For active development, run the local static server and open the examples in you
 bun run dev
 ```
 
-By default this serves an examples index at [http://localhost:3000](http://localhost:3000), with links to `basic-book` and `edge-cases`.
+Open the examples index at [http://localhost:3000](http://localhost:3000). Use `PORT` to choose another port.
 
 To open a specific example by default, set `DEV_ROOT` when starting the server:
 

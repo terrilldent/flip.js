@@ -3,32 +3,17 @@
  * Released under MIT license, http://terrill.ca/flipjs/license
  */
 
-var flip = (function()
+var flip = window.flip = (function()
 {
     var flip = {},
 
         listeners = [],
 
-        // Vendor prefix detection for CSS
-        ua      = navigator.userAgent,
-        webkit  = (/webkit/i).test(navigator.appVersion),
-        firefox = (/firefox/i).test(ua),
-        ie      = (/trident/i).test(ua),
-        safari  = (/safari/i).test(ua),
-        opera   = window.opera,
-
-        vendor = webkit ? 'webkit' :
-                 firefox ? '' :
-                 ie ? 'ms' :
-                 opera ? 'O' : '',
-
         transitionKey = 'transition',
-        transformKey  = (vendor ? (vendor + 'T') : 't' ) + 'ransform',
-
-        transformProp  = (safari ? '-webkit-' : '') + 'transform',
-        transitionEndEventName = safari ? 'webkitTransitionEnd' : 'transitionend',
-
-        perspectiveUnits = firefox ? 'px' : '',
+        transformKey = 'transform',
+        transformProp = 'transform',
+        transitionEndEventName = 'transitionend',
+        perspectiveUnits = 'px',
 
         nextFrame = (function() {
             return window.requestAnimationFrame
@@ -519,20 +504,18 @@ var flip = (function()
                 rightFlip.style[transitionKey] = transformProp + ' 300ms ease-in';
                 leftFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
 
-                setTimeout( function() {
-                    // Wait for the second half
-                    secondHalfFlip = function() {
-                        leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                // Commit the starting transform before asking the browser to animate it.
+                window.getComputedStyle( leftFlip ).transform;
 
-                        rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
+                secondHalfFlip = function() {
+                    leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                    rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
 
-                        // Wait for completion
-                        setTimeout( onTransitionEndPrev, 400 );
-                    };
+                    setTimeout( onTransitionEndPrev, 400 );
+                };
 
-                    leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
-                    leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
-                }, 10 );
+                leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
+                leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
             }, 0 );
         }
     };
@@ -573,22 +556,18 @@ var flip = (function()
                 rightFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
                 leftFlip.style[transitionKey]   = transformProp + ' 300ms ease-in';
 
-                setTimeout( function() {
+                // Commit the starting transform before asking the browser to animate it.
+                window.getComputedStyle( rightFlip ).transform;
 
-                    // Wait for the second half
-                    secondHalfFlip = function() {
-                        rightFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                secondHalfFlip = function() {
+                    rightFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                    leftFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
 
-                        leftFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
+                    setTimeout( onTransitionEndNext, 400 );
+                };
 
-                        // Wait for completion
-                        setTimeout( onTransitionEndNext, 400 );
-                    };
-
-                    rightFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
-                    rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
-
-                }, 10 );
+                rightFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
+                rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
             }, 0 );
         }
     };
@@ -660,8 +639,8 @@ flip.basic = function( bookElement )
     // In case a string ID is passed
     bookElement = typeof bookElement === 'string' ? document.getElementById(bookElement) : bookElement;
 
-    if( bookElement.childNodes.length !== 1 && console.error ){
-        console.error( 'Expects a single child that contains all the page elements' );
+    if( !bookElement || bookElement.children.length !== 1 || !bookElement.firstElementChild.firstElementChild ){
+        console.error( 'Expected a book element with one child containing at least one page' );
         return;
     }
 
@@ -768,27 +747,26 @@ flip.draggable = (function()
                 return;
             }
             
-            // TODO: add condition if target is an input, then return.
-            
-            e.preventDefault();
-            
             if( that.curXY && e.touches && e.touches.length > 1 ) {
                 that.reset();
                 return;
             }
             
             if( ( e.touches && e.touches.length ) > 1 ||
-                (e.which && e.which === 3) || (e.button && e.button === 2) ) {
-                // Ignore right click and second finger press
+                ( e.button !== undefined && e.button !== 0 ) ||
+                e.target.isContentEditable ||
+                ( e.target.closest && e.target.closest( 'a[href], button, input, label, select, textarea, summary' ) ) ) {
+                // Leave native interactions to controls and ignore non-primary input
                 return;
             }
 
+            e.preventDefault();
             that.activeInputType = that.getInputType( e );
             
             that.outsideBuffer = false;
             that.curXY = null;
             
-            document.body.addEventListener( 'touchmove', that, false );
+            document.body.addEventListener( 'touchmove', that, { passive: false } );
             document.body.addEventListener( 'touchend', that, false );
             
             if( flip.simulateTouch ) {
@@ -964,7 +942,7 @@ flip.page = (function()
         
             flip.addClass( pageContentElem, 'flip-page' );
 
-            draggable.listener = listener;
+            draggable.listener = listener || {};
             draggable.html = flip.createElem( 'div', {className: 'flip-page-wrapper'});
             draggable.html.appendChild( pageContentElem );
             draggable.flip = draggable.html.cloneNode( true );
