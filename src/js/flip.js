@@ -50,6 +50,7 @@ var flip = window.flip = (function()
         transitionForward,
         previousAngle,
         dragFrame,
+        transitionId = 0,
         windowWidth,
 
         // Objects
@@ -132,6 +133,9 @@ var flip = window.flip = (function()
 
     onTransitionEndStay = function()
     {
+        var page = topPage,
+            endedTransition = transitionId;
+
         commonEndTransition();
 
         if( leftFlip ) {
@@ -154,7 +158,10 @@ var flip = window.flip = (function()
         }
 
         setTimeout( function() {
-            topPage.onStay();
+            if( page === topPage && endedTransition === transitionId &&
+                !flip.transitioning && !flip.autotransition ) {
+                page.onStay();
+            }
         }, 0 );
     };
 
@@ -236,6 +243,7 @@ var flip = window.flip = (function()
 
         breach : function( deltaX )
         {
+            transitionId++;
             flip.transitioning = true;
             previousAngle = null;
 
