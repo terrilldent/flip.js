@@ -12,3 +12,11 @@ Run `bun run build` after source changes and include the regenerated, tracked `d
 Run `bun run dev` and open the printed URL. The examples load the built files. Use Apollo for basic drag and swipe, Programmatic Book for minified-bundle and button navigation, and Edge Case Playground for mixed content, forms, and dynamic pages.
 
 Local Conductor repository settings use `bun run build` for setup and `PORT="$CONDUCTOR_PORT" bun run dev` for the default Examples action.
+
+## Pull request descriptions
+
+- **Problem.** Describe the user-visible behavior, how to reproduce it, and what caused it. For a new feature, explain the workflow it enables.
+- **Solution.** Explain what changed and how it addresses the problem. Include a short reproduction or before-and-after code sample when it makes the fix easier to understand.
+- **Verification.** List the commands and scenarios you ran, their results, and any relevant limits on coverage.
+
+Group related changes into focused PRs. For stacked PRs, link to the parent and make the review order clear. Keep unrelated follow-up bugs in the local `TODO.md`.
