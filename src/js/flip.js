@@ -20,7 +20,8 @@ var flip = window.flip = (function()
                 || function(callback) { return setTimeout(callback, 1); };
         })(),
         cancelFrame = (function () {
-            return window.cancelRequestAnimationFrame
+            return window.cancelAnimationFrame
+                || window.cancelRequestAnimationFrame
                 || window.webkitCancelAnimationFrame
                 || window.webkitCancelRequestAnimationFrame
                 || window.mozCancelRequestAnimationFrame
@@ -48,6 +49,7 @@ var flip = window.flip = (function()
         // Variables
         transitionForward,
         previousAngle,
+        dragFrame,
         windowWidth,
 
         // Objects
@@ -321,8 +323,20 @@ var flip = window.flip = (function()
             flipPagesContainer.style.display = 'block';
         },
 
-        reset : function()
+        reset : function( canceled )
         {
+            if( canceled ) {
+                if( draggableControl.outsideBuffer ) {
+                    if( flip.waiting ) {
+                        cancelFrame( dragFrame );
+                        flip.waiting = false;
+                    }
+                    flip.removeClass( flipPagesContainer, 'dragging' );
+                    onTransitionEndStay();
+                }
+                return;
+            }
+
             if( !leftFlip && !rightFlip ) {
                 return;
             }
@@ -363,7 +377,7 @@ var flip = window.flip = (function()
         move : function()
         {
             if (!flip.waiting) {
-                nextFrame(updatePosition);
+                dragFrame = nextFrame(updatePosition);
                 flip.waiting = true;
             }
         }

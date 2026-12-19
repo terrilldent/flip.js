@@ -28,6 +28,7 @@ flip.draggable = (function()
                 case 'mousemove':
                     that.handleTouchMove( e );
                     break;
+                case 'touchcancel': // Fall through
                 case 'touchend': // Fall through
                 case 'mouseup':
                     that.handleTouchEnd( e );
@@ -41,12 +42,13 @@ flip.draggable = (function()
             }
         },
         
-        reset : function()
+        reset : function( canceled )
         {
             var that = this;
             
             document.body.removeEventListener( 'touchmove', that, false );
             document.body.removeEventListener( 'touchend',  that,  false );
+            document.body.removeEventListener( 'touchcancel', that, false );
             
             if( flip.simulateTouch ) {
                 document.body.removeEventListener( 'mousemove', that, false );
@@ -59,7 +61,7 @@ flip.draggable = (function()
             }
             
             if( that.listener.reset ) {
-                that.listener.reset();
+                that.listener.reset( canceled );
             }
 
             that.curXY = null;
@@ -95,6 +97,7 @@ flip.draggable = (function()
             
             document.body.addEventListener( 'touchmove', that, { passive: false } );
             document.body.addEventListener( 'touchend', that, false );
+            document.body.addEventListener( 'touchcancel', that, false );
             
             if( flip.simulateTouch ) {
                 document.body.addEventListener( 'mousemove', that, false );
@@ -163,7 +166,7 @@ flip.draggable = (function()
             }
 
             e.preventDefault();
-            that.reset();
+            that.reset( e.type === 'touchcancel' );
             that.activeInputType = null;
         }
     };
