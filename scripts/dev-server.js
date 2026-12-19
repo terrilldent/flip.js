@@ -32,11 +32,17 @@ const resolveFilePath = (pathname) => {
 const server = Bun.serve({
   port,
   async fetch(req) {
-    const url = new URL(req.url);
-    let pathname = url.pathname;
+    const { pathname } = new URL(req.url);
 
     if (pathname === "/") {
-      pathname = defaultPath;
+      // Give the browser the directory URL so relative links and assets resolve there.
+      return new Response(null, {
+        status: 302,
+        headers: {
+          "cache-control": "no-store",
+          location: defaultPath,
+        },
+      });
     }
 
     let filePath = resolveFilePath(pathname);
