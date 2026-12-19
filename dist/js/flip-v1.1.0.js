@@ -82,8 +82,8 @@ var flip = window.flip = (function()
             angle = 180 * deltaX / Math.min( windowWidth / 2, draggableControl.startXY.x * 0.9 );
 
             if( !nextPage ) {
-                // Dampen only movement toward the edge.
-                angle = Math.min( 60, Math.pow( Math.max( 0, angle ), 0.8 ) );
+                // Dampening using x^.8
+                angle = Math.min( 60, Math.pow( angle, 0.8 ) );
             } else {
                 // Linear
                 angle = Math.max( 0, Math.min( 180, angle ) );
@@ -94,8 +94,8 @@ var flip = window.flip = (function()
             angle = 180 * deltaX / Math.min( windowWidth / 2, ( windowWidth - draggableControl.startXY.x ) * 0.9 );
 
             if( !prevPage ) {
-                // Dampen only movement toward the edge.
-                angle = Math.max( 120, 180 - Math.pow( Math.max( 0, -angle ), 0.8 ) );
+                // Dampening using x^.6
+                angle = Math.max( 120, 180 - Math.pow( Math.abs( angle ), 0.8 ) );
             } else {
                 // Linear
                 angle = 180 - Math.abs( Math.min( 0, Math.max( -180, angle ) ) );
@@ -447,7 +447,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }
