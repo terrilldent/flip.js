@@ -759,6 +759,7 @@ flip.draggable = (function()
                 window.removeEventListener( 'mouseout', that, false );
             }
             
+            that.activeInputType = null;
             that.activeTouchId = null;
 
             if( !that.curXY  ) {
@@ -782,6 +783,11 @@ flip.draggable = (function()
                 return;
             }
             
+            if( that.curXY && e.touches && e.touches.length > 1 ) {
+                that.reset( true );
+                return;
+            }
+
             if( that.curXY || ( e.touches && e.touches.length !== 1 ) ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||
@@ -818,7 +824,7 @@ flip.draggable = (function()
         handleTouchMove : function( e )
         {
             var that = this,
-                pointer = e.changedTouches ? that.getActiveTouch( e.changedTouches ) : e,
+                pointer,
                 deltaY,
                 deltaX;
 
@@ -826,6 +832,13 @@ flip.draggable = (function()
                 return;
             }
             
+            if( e.touches && e.touches.length > 1 ) {
+                e.preventDefault();
+                that.reset( true );
+                return;
+            }
+
+            pointer = e.changedTouches ? that.getActiveTouch( e.changedTouches ) : e;
             if( !pointer ) {
                 return;
             }
@@ -872,7 +885,6 @@ flip.draggable = (function()
 
             e.preventDefault();
             that.reset( e.type === 'touchcancel' );
-            that.activeInputType = null;
         }
     };
     
