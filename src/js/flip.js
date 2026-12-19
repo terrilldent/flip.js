@@ -20,7 +20,8 @@ var flip = window.flip = (function()
                 || function(callback) { return setTimeout(callback, 1); };
         })(),
         cancelFrame = (function () {
-            return window.cancelRequestAnimationFrame
+            return window.cancelAnimationFrame
+                || window.cancelRequestAnimationFrame
                 || window.webkitCancelAnimationFrame
                 || window.webkitCancelRequestAnimationFrame
                 || window.mozCancelRequestAnimationFrame
@@ -49,6 +50,8 @@ var flip = window.flip = (function()
         // Variables
         transitionForward,
         previousAngle,
+        dragFrame,
+        transitionId = 0,
         windowWidth,
 
         // Objects
@@ -142,6 +145,9 @@ var flip = window.flip = (function()
 
     onTransitionEndStay = function()
     {
+        var page = topPage,
+            endedTransition = transitionId;
+
         commonEndTransition();
 
         if( leftFlip ) {
@@ -164,7 +170,10 @@ var flip = window.flip = (function()
         }
 
         setTimeout( function() {
-            topPage.onStay();
+            if( page === topPage && endedTransition === transitionId &&
+                !flip.transitioning && !flip.autotransition ) {
+                page.onStay();
+            }
         }, 0 );
     };
 
@@ -246,6 +255,7 @@ var flip = window.flip = (function()
 
         breach : function( deltaX )
         {
+            transitionId++;
             flip.transitioning = true;
             previousAngle = null;
 
@@ -333,15 +343,41 @@ var flip = window.flip = (function()
             flipPagesContainer.style.display = 'block';
         },
 
-        reset : function()
+        reset : function( canceled )
         {
-            if( flip.autotransition || ( !leftFlip && !rightFlip ) ) {
+            if( flip.autotransition ) {
+                return;
+            }
+
+            if( canceled ) {
+                if( draggableControl.outsideBuffer ) {
+                    if( flip.waiting ) {
+                        cancelFrame( dragFrame );
+                        flip.waiting = false;
+                    }
+                    flip.removeClass( flipPagesContainer, 'dragging' );
+                    onTransitionEndStay();
+                }
+                return;
+            }
+
+            if( !leftFlip && !rightFlip ) {
                 return;
             }
 
             var angle = getAngle(),
                 dropLeftHandler,
                 dropRightHandler;
+
+            if( flip.waiting ) {
+                cancelFrame( dragFrame );
+                updatePosition();
+                // Commit the drag transform before setting the release transition.
+                var turningPage = angle < 90 ? rightFlip : leftFlip;
+                if( turningPage ) {
+                    void window.getComputedStyle( turningPage )[transformKey];
+                }
+            }
 
             previousAngle = null;
 
@@ -375,7 +411,7 @@ var flip = window.flip = (function()
         move : function()
         {
             if (!flip.waiting) {
-                nextFrame(updatePosition);
+                dragFrame = nextFrame(updatePosition);
                 flip.waiting = true;
             }
         }
@@ -383,6 +419,8 @@ var flip = window.flip = (function()
 
     updatePosition = function()
     {
+        flip.waiting = false;
+
         if( !leftFlip && !rightFlip ) {
             return;
         }
@@ -405,7 +443,6 @@ var flip = window.flip = (function()
         }
 
         previousAngle = angle;
-        flip.waiting = false;
     };
 
 
@@ -463,7 +500,7 @@ var flip = window.flip = (function()
     };
 
     flip.fire = function( eventName, message ) {
-        flip.forEach( listeners, function( listener ) {
+        flip.forEach( listeners.slice(), function( listener ) {
             if( listener && listener[ eventName ] ) {
                 listener[ eventName ]( message );
             }
