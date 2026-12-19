@@ -118,7 +118,7 @@ Returns the number of pages behind the current page. The cover has a stack heigh
 ---------------------------------------
 
 ### flip.push(page) 
-Push a new page immediately onto the book, and transition it into view.
+Push a new page onto the book and transition it into view. During a turn, including while a drag is settling, calls to `push()`, `pop()`, and `close()` and attempts to start another gesture are ignored. A programmatic turn starts blocking other turns as soon as it is requested.
 
 ---------------------------------------
 

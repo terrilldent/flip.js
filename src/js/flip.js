@@ -34,6 +34,7 @@ var flip = window.flip = (function()
         getAngle,
         updatePosition,
         //getShadowOpacity,
+        beginAutoTransition,
         commonEndTransition,
         onTransitionEndStay,
         onTransitionEndNext,
@@ -114,6 +115,17 @@ var flip = window.flip = (function()
     onResize = function()
     {
         windowWidth = window.innerWidth;
+    };
+
+    beginAutoTransition = function()
+    {
+        flip.transitioning = true;
+        flip.autotransition = true;
+
+        // Discard any pointer input that has not crossed the drag threshold.
+        if( draggableControl && draggableControl.curXY ) {
+            draggableControl.reset();
+        }
     };
 
     commonEndTransition = function()
@@ -323,7 +335,7 @@ var flip = window.flip = (function()
 
         reset : function()
         {
-            if( !leftFlip && !rightFlip ) {
+            if( flip.autotransition || ( !leftFlip && !rightFlip ) ) {
                 return;
             }
 
@@ -462,7 +474,7 @@ var flip = window.flip = (function()
 
     flip.close = function()
     {
-        if( topPage !== frontPage ) {
+        if( !flip.transitioning && topPage !== frontPage ) {
 
             if( pageStack.length > 1 ) {
 
@@ -490,7 +502,9 @@ var flip = window.flip = (function()
     {
         var secondHalfFlip;
 
-        if( topPage !== frontPage ) {
+        if( !flip.transitioning && topPage !== frontPage ) {
+
+            beginAutoTransition();
 
             // This invokes an artificial page flip backwards
             // This outter timeout allows any modifications that happened to the page order
@@ -499,7 +513,6 @@ var flip = window.flip = (function()
                 var baseTransform = 'translateX(0px) perspective(3000' + perspectiveUnits + ') ';
 
                 // Start the artificial transition
-                flip.autotransition = true;
                 dragListener.breach( -20, 0 );
 
                 rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
@@ -528,6 +541,10 @@ var flip = window.flip = (function()
     {
         var secondHalfFlip;
 
+        if( flip.transitioning ) {
+            return;
+        }
+
         if( !frontPage ) {
 
             // This is the base case
@@ -545,7 +562,7 @@ var flip = window.flip = (function()
 
             // This invokes an artificial page flip
 
-            flip.autotransition = true;
+            beginAutoTransition();
             flip.prime( newPageControl );
 
             setTimeout( function() {

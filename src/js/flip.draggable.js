@@ -79,7 +79,8 @@ flip.draggable = (function()
                 return;
             }
             
-            if( ( e.touches && e.touches.length ) > 1 ||
+            if( flip.transitioning ||
+                ( e.touches && e.touches.length ) > 1 ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||
                 ( e.target.closest && e.target.closest( 'a[href], button, input, label, select, textarea, summary' ) ) ) {
