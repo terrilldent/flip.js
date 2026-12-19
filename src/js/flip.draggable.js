@@ -79,7 +79,7 @@ flip.draggable = (function()
                 return;
             }
             
-            if( flip.transitioning ||
+            if( flip.transitioning || flip.autotransition ||
                 ( e.touches && e.touches.length ) > 1 ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||

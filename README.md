@@ -108,7 +108,7 @@ Initializes a book in the provided element. Create `firstPage` with `flip.page.c
 ---------------------------------------
 
 ### flip.prime(nextPage) 
-Stages a page created with `flip.page.create()` for the next forward turn.
+Stages a page created with `flip.page.create()` for the next forward turn. Call it while the book is idle or from `onShowComplete` before starting another turn.
  
 ---------------------------------------
 
@@ -118,7 +118,7 @@ Returns the number of pages behind the current page. The cover has a stack heigh
 ---------------------------------------
 
 ### flip.push(page) 
-Push a new page onto the book and transition it into view. During a turn, including while a drag is settling, calls to `push()`, `pop()`, and `close()` and attempts to start another gesture are ignored. A programmatic turn starts blocking other turns as soon as it is requested.
+Push a new page onto the book and transition it into view. During a turn, including while a drag is settling, calls to `push()`, `pop()`, `close()`, and `prime()` and attempts to start another gesture are ignored. A programmatic turn starts blocking other turns as soon as it is requested.
 
 ---------------------------------------
 

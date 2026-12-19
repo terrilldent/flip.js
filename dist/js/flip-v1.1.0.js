@@ -115,7 +115,7 @@ var flip = window.flip = (function()
 
     beginAutoTransition = function()
     {
-        flip.transitioning = true;
+        // Reserve the turn now. Page copies can still refresh before breach().
         flip.autotransition = true;
 
         // Discard any pointer input that has not crossed the drag threshold.
@@ -470,7 +470,9 @@ var flip = window.flip = (function()
 
     flip.close = function()
     {
-        if( !flip.transitioning && topPage !== frontPage ) {
+        if( !flip.transitioning && !flip.autotransition && topPage !== frontPage ) {
+
+            beginAutoTransition();
 
             if( pageStack.length > 1 ) {
 
@@ -490,46 +492,47 @@ var flip = window.flip = (function()
                 topPage.refreshFlip();
             }
 
-            flip.pop();
+            animatePop();
         }
     };
 
-    flip.pop = function()
+    function animatePop()
     {
         var secondHalfFlip;
 
-        if( !flip.transitioning && topPage !== frontPage ) {
+        // Let page order changes complete before starting the backward turn.
+        setTimeout( function() {
+            var baseTransform = 'translateX(0px) perspective(3000' + perspectiveUnits + ') ';
 
+            // Start the artificial transition
+            dragListener.breach( -20, 0 );
+
+            rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
+            leftFlip.style[transformKey]  = baseTransform + 'rotateY( -360deg )';
+
+            rightFlip.style[transitionKey] = transformProp + ' 300ms ease-in';
+            leftFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
+
+            // Commit the starting transform before asking the browser to animate it.
+            window.getComputedStyle( leftFlip ).transform;
+
+            secondHalfFlip = function() {
+                leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
+                rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
+
+                setTimeout( onTransitionEndPrev, 400 );
+            };
+
+            leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
+            leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
+        }, 0 );
+    }
+
+    flip.pop = function()
+    {
+        if( !flip.transitioning && !flip.autotransition && topPage !== frontPage ) {
             beginAutoTransition();
-
-            // This invokes an artificial page flip backwards
-            // This outter timeout allows any modifications that happened to the page order
-            // to complete first, before the transitions start
-            setTimeout( function() {
-                var baseTransform = 'translateX(0px) perspective(3000' + perspectiveUnits + ') ';
-
-                // Start the artificial transition
-                dragListener.breach( -20, 0 );
-
-                rightFlip.style[transformKey] = baseTransform + 'rotateY( -90deg )';
-                leftFlip.style[transformKey]  = baseTransform + 'rotateY( -360deg )';
-
-                rightFlip.style[transitionKey] = transformProp + ' 300ms ease-in';
-                leftFlip.style[transitionKey]  = transformProp + ' 300ms ease-in';
-
-                // Commit the starting transform before asking the browser to animate it.
-                window.getComputedStyle( leftFlip ).transform;
-
-                secondHalfFlip = function() {
-                    leftFlip.removeEventListener( transitionEndEventName, secondHalfFlip, false);
-                    rightFlip.style[transformKey] = baseTransform + 'rotateY( 0deg )';
-
-                    setTimeout( onTransitionEndPrev, 400 );
-                };
-
-                leftFlip.addEventListener( transitionEndEventName, secondHalfFlip, false);
-                leftFlip.style[transformKey] = baseTransform + 'rotateY( -270deg )';
-            }, 0 );
+            animatePop();
         }
     };
 
@@ -537,7 +540,7 @@ var flip = window.flip = (function()
     {
         var secondHalfFlip;
 
-        if( flip.transitioning ) {
+        if( flip.transitioning || flip.autotransition ) {
             return;
         }
 
@@ -559,7 +562,7 @@ var flip = window.flip = (function()
             // This invokes an artificial page flip
 
             beginAutoTransition();
-            flip.prime( newPageControl );
+            stageNextPage( newPageControl );
 
             setTimeout( function() {
                 var baseTransform = 'translateX( 0 ) perspective(3000' + perspectiveUnits + ') ';
@@ -594,7 +597,7 @@ var flip = window.flip = (function()
         return pageStack.length;
     };
 
-    flip.prime = function( nextPageControl )
+    function stageNextPage( nextPageControl )
     {
         if( nextPage && nextPage !== nextPageControl ) {
             flip.remove( nextPage.html );
@@ -608,6 +611,13 @@ var flip = window.flip = (function()
 
         nextPage.flip.style.display = 'none';
         flipPagesContainer.appendChild( nextPage.flip );
+    }
+
+    flip.prime = function( nextPageControl )
+    {
+        if( !flip.transitioning && !flip.autotransition ) {
+            stageNextPage( nextPageControl );
+        }
     };
 
     flip.createElem = function( tagName, attributes ){
@@ -769,7 +779,7 @@ flip.draggable = (function()
                 return;
             }
             
-            if( flip.transitioning ||
+            if( flip.transitioning || flip.autotransition ||
                 ( e.touches && e.touches.length ) > 1 ||
                 ( e.button !== undefined && e.button !== 0 ) ||
                 e.target.isContentEditable ||
