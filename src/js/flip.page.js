@@ -77,7 +77,7 @@ flip.page = (function()
         
             flip.addClass( pageContentElem, 'flip-page' );
 
-            draggable.listener = listener;
+            draggable.listener = listener || {};
             draggable.html = flip.createElem( 'div', {className: 'flip-page-wrapper'});
             draggable.html.appendChild( pageContentElem );
             draggable.flip = draggable.html.cloneNode( true );

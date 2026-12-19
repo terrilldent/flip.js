@@ -74,27 +74,26 @@ flip.draggable = (function()
                 return;
             }
             
-            // TODO: add condition if target is an input, then return.
-            
-            e.preventDefault();
-            
             if( that.curXY && e.touches && e.touches.length > 1 ) {
                 that.reset();
                 return;
             }
             
             if( ( e.touches && e.touches.length ) > 1 ||
-                (e.which && e.which === 3) || (e.button && e.button === 2) ) {
-                // Ignore right click and second finger press
+                ( e.button !== undefined && e.button !== 0 ) ||
+                e.target.isContentEditable ||
+                ( e.target.closest && e.target.closest( 'a[href], button, input, label, select, textarea, summary' ) ) ) {
+                // Leave native interactions to controls and ignore non-primary input
                 return;
             }
 
+            e.preventDefault();
             that.activeInputType = that.getInputType( e );
             
             that.outsideBuffer = false;
             that.curXY = null;
             
-            document.body.addEventListener( 'touchmove', that, false );
+            document.body.addEventListener( 'touchmove', that, { passive: false } );
             document.body.addEventListener( 'touchend', that, false );
             
             if( flip.simulateTouch ) {
