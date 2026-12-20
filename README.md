@@ -7,6 +7,14 @@ This library creates a page folding effect using a flat visual style. No curling
 
 ![](http://www.terrill.ca/flipjs/img/flip-example@0.5x.png)
 
+Browser requirements
+--------------------
+
+| Bundle | Chrome | Firefox | Safari and iOS Safari | Edge | Opera |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Readable | 36 | 23 | 9 | 12 | 23 |
+| Minified | 45 | 23 | 10 | 12 | 32 |
+
 Examples
 --------
 
