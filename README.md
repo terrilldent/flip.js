@@ -1,11 +1,29 @@
 flip.js
 =======
 
-Mobile first, flat style JavaScript Page Flip Library. Cross browser support, and works on most desktop browsers.
+Mobile first, flat style JavaScript Page Flip Library.
 
 This library creates a page folding effect using a flat visual style. No curling effects are used, and shadows are kept to a minimum. 
 
 ![](http://www.terrill.ca/flipjs/img/flip-example@0.5x.png)
+
+Browser requirements
+--------------------
+
+Page turns use unprefixed CSS transforms, transitions and `transitionend`.
+Dragging also requires native `requestAnimationFrame` and `cancelAnimationFrame`.
+The minified bundle's wrapper uses an arrow function.
+
+| Bundle | Chrome | Firefox | Safari and iOS Safari | Edge | Opera |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Readable | 36 | 23 | 9 | 12 | 23 |
+| Minified | 45 | 23 | 10 | 12 | 32 |
+
+These are feature minimums from [MDN browser compatibility data](https://github.com/mdn/browser-compat-data)
+and [Firefox 23's native frame APIs](https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Releases/23).
+Firefox 16–22 needs a frame API polyfill for dragging. The stylesheet retains
+`-webkit-transform-origin` for [older Android WebViews](https://github.com/mdn/browser-compat-data/blob/main/css/properties/transform-origin.json)
+so both halves pivot at the spine.
 
 Examples
 --------
