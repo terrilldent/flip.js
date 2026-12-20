@@ -6,11 +6,9 @@
 html,
 body,
 .flip-book,
-.flip-shadow,
 .flip-page,
 .flip-base-pages,
 .flip-pages,
-.flip-page-wrapper,
 .flip-page-wrapper{
     width:100%;
     height:100%;
@@ -19,22 +17,13 @@ body,
     overflow: hidden;
     }
 
-.flip-shadow,
 .flip-pages,
 .flip-base-pages{
     position: absolute;
     }
-.flip-shadow,
 .flip-pages {
     display:none;
     pointer-events:none;
-    }
-
-.flip-shadow{
-    width: 50%;
-    background: #000;   
-    transform:translateZ(0);
-    z-index: 2;
     }
 
 .flip-page {
@@ -91,8 +80,6 @@ body,
         }   
     .flip-pages .flip-page{
         width: 200%;
-        }
-    .flip-pages .flip-page{
         }
 
 

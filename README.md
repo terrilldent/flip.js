@@ -82,7 +82,6 @@ The flip engine expects a specific DOM shape. After calling `flip.basic(...)`, p
 │   └── .flip-page-wrapper
 │       └── .flip-page
 │           └── (your page content)
-├── .flip-shadow
 └── .flip-pages
     └── .flip-page-wrapper (cloned page used while flipping)
         └── .flip-page
@@ -92,7 +91,6 @@ The flip engine expects a specific DOM shape. After calling `flip.basic(...)`, p
 Notes:
 - `.flip-base-pages` holds the currently visible/static pages.
 - `.flip-pages` holds temporary cloned pages used during transition animation.
-- `.flip-shadow` is shown during transitions for depth effect.
 
 
 Advanced Usage
