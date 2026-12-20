@@ -13,6 +13,7 @@ Browser requirements
 Page turns use unprefixed CSS transforms, transitions and `transitionend`.
 Dragging also requires native `requestAnimationFrame` and `cancelAnimationFrame`.
 The minified bundle's wrapper uses an arrow function.
+The minimums below cover syntax and animation APIs, and touch input also requires Touch Events support.
 
 | Bundle | Chrome | Firefox | Safari and iOS Safari | Edge | Opera |
 | --- | ---: | ---: | ---: | ---: | ---: |
