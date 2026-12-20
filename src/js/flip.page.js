@@ -28,10 +28,8 @@ flip.page = (function()
                 
             if( oldFlip && oldFlip.parentNode ) {
                 oldFlipParent = oldFlip.parentNode;
-                if( oldFlipParent ) {
-                    oldFlipParent.removeChild( oldFlip );
-                    oldFlipParent.appendChild( that.flip );
-                }
+                oldFlipParent.removeChild( oldFlip );
+                oldFlipParent.appendChild( that.flip );
             }
         },
 

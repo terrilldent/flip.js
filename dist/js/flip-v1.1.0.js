@@ -37,7 +37,6 @@ var flip = window.flip = (function()
         // Functions
         getAngle,
         updatePosition,
-        //getShadowOpacity,
         beginAutoTransition,
         commonEndTransition,
         onTransitionEndStay,
@@ -48,7 +47,6 @@ var flip = window.flip = (function()
         pagesContainer,
         flipPagesContainer,
         frontPage,
-        shadow,
 
         // Variables
         transitionForward,
@@ -113,8 +111,6 @@ var flip = window.flip = (function()
         return angle;
     };
 
-    
-
     beginAutoTransition = function()
     {
         // Reserve the turn now. Page copies can still refresh before breach().
@@ -130,7 +126,6 @@ var flip = window.flip = (function()
     {
         flip.transitioning = false;
         flip.autotransition = false;
-        shadow.style.display = 'none';
         flipPagesContainer.style.display = 'none';
 
         setTimeout( function() {
@@ -340,10 +335,6 @@ var flip = window.flip = (function()
                 leftFlip.style.display = 'block';
             }
 
-            shadow.style.display = 'block';
-
-            shadow.style.opacity = 0;
-
             flipPagesContainer.style.display = 'block';
         },
 
@@ -387,8 +378,6 @@ var flip = window.flip = (function()
 
             flip.removeClass( flipPagesContainer, 'dragging' );
 
-            // TODO: Set Shadow
-
             if( transitionForward ) {
                 dropLeftHandler = onTransitionEndNext;
                 dropRightHandler = onTransitionEndStay;
@@ -430,9 +419,6 @@ var flip = window.flip = (function()
         }
 
         var angle = getAngle();
-
-        //shadow.style.backgroundColor = "rgba( 0, 0, 0, " +  getShadowOpacity( angle ) + " )";
-        //shadow.style.opacity = getShadowOpacity( angle );
 
         if( angle < 90 ) {
             if( ( !previousAngle || previousAngle >= 90 ) && leftFlip ) {
@@ -499,7 +485,7 @@ var flip = window.flip = (function()
     flip.removeListener = function( listener ) {
         var index = listeners.indexOf( listener );
         if( index >= 0 ) {
-            listeners.splice( listeners.indexOf( listener ), 1 );
+            listeners.splice( index, 1 );
         }
     };
 
@@ -683,10 +669,8 @@ var flip = window.flip = (function()
 
         pagesContainer     = flip.createElem('div', { className: 'flip-base-pages' });
         flipPagesContainer = flip.createElem('div', { className: 'flip-pages' });
-        shadow             = flip.createElem('div', { className: 'flip-shadow' });
 
         fragment.appendChild( pagesContainer );
-        fragment.appendChild( shadow );
         fragment.appendChild( flipPagesContainer );
         bookElement.appendChild( fragment );
 
@@ -1008,10 +992,8 @@ flip.page = (function()
                 
             if( oldFlip && oldFlip.parentNode ) {
                 oldFlipParent = oldFlip.parentNode;
-                if( oldFlipParent ) {
-                    oldFlipParent.removeChild( oldFlip );
-                    oldFlipParent.appendChild( that.flip );
-                }
+                oldFlipParent.removeChild( oldFlip );
+                oldFlipParent.appendChild( that.flip );
             }
         },
 
