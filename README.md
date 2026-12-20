@@ -1,7 +1,7 @@
 flip.js
 =======
 
-Mobile first, flat style JavaScript Page Flip Library.
+Mobile first, flat style JavaScript Page Flip Library. Cross browser support, and works on most desktop browsers.
 
 This library creates a page folding effect using a flat visual style. No curling effects are used, and shadows are kept to a minimum. 
 
